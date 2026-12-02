@@ -1,0 +1,102 @@
+{
+  "created_at": "2026-12-02T09:25:38.890Z",
+  "kind": "one-time-memory-snapshot",
+  "projects": {
+    "botCow": {
+      "tables": {
+        "scopes": 6,
+        "records": 232,
+        "memories": 0,
+        "revisions": 0,
+        "commands": 0,
+        "tasks": 35,
+        "task_messages": 40,
+        "threads": 33,
+        "projection_entries": 266,
+        "projection_cursor": 1
+      },
+      "integrity": "ok"
+    },
+    "Cahire": {
+      "tables": {
+        "scopes": 1,
+        "records": 222,
+        "memories": 0,
+        "revisions": 0,
+        "commands": 0,
+        "tasks": 0,
+        "task_messages": 0,
+        "threads": 0,
+        "projection_entries": 7,
+        "projection_cursor": 1
+      },
+      "integrity": "ok"
+    }
+  },
+  "files": [
+    {
+      "path": "botCow/assistant-memory.sqlite",
+      "bytes": 294912,
+      "sha256": "416bfb1e44aef24b99b8ca162ab5a91be0390db182e06dc4ee4d5d1d7d17e4d0"
+    },
+    {
+      "path": "botCow/memory-epoch-32cdc6895df812415ea26465a13c5c8814da03b0a19b8aa08ad3d5ba539dbc92-1.fence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "botCow/memory-epoch-446ce17e10fb61338e0c987d9f494dc24098269b113a0d4500038001c9237c20-1.fence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "botCow/memory-epoch-551ff467ac1451b227171ef452b1b2d9236f6e2afa86aef2985d13822f1c4e34-1.fence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "botCow/memory-epoch-5e713f3e7e495e2cb03d8224ddb62e412b6315be2fe613b234b3d074eda74e6d-1.fence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "botCow/memory-epoch-ce6cf93238cf060c56e4c9ccb3cc87703918aa0064c5377731c95c2ee355fbb3-1.fence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "botCow/memory-epoch-f56f481d8533f3831b7f0dd4f0adc2709d194d2adc307355b526c83609f70702-1.fence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "botCow/memory-initialized.json",
+      "bytes": 52,
+      "sha256": "eab2e6159cfcb8732d9b2809f49af21d45b4cbcd9f672f882b6ca400b599bcb8"
+    },
+    {
+      "path": "Cahire/assistant-memory.sqlite",
+      "bytes": 249856,
+      "sha256": "c151fc6827d042ab94f976cf1ab759c2e5a18ad5126e536a3ce7f0cddf2a5b71"
+    },
+    {
+      "path": "Cahire/inherited-history.json",
+      "bytes": 102343,
+      "sha256": "d0e21aaea5d5e087db90afeec1520e7ea0af2664ae822486eb2ca69066f95728"
+    },
+    {
+      "path": "Cahire/memory-epoch-9d3b99d6fb39413c8ab9c1c4dd00aecf819e19a083f4b61cded900e21c171668-1.fence",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "Cahire/memory-initialized.json",
+      "bytes": 52,
+      "sha256": "580fb681a3069ec518a20710ed9fef74d240782346c711856d5e65284e4e8239"
+    }
+  ],
+  "secret_pattern_scan": {
+    "findings": 0,
+    "locations": []
+  }
+}
