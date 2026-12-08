@@ -8,7 +8,7 @@ export async function runSupervised(executable,args,options,stdoutPath,stderrPat
   let child;
   try {child=spawn(executable,args,{...spawnOptions,stdio:['pipe',out,err]});}
   finally {closeSync(out);closeSync(err);}
-  let reason=null,warning=false,busy=false,killPending=Promise.resolve(),started=Date.now();
+  let reason=null,warning=false,busy=false,killPending=Promise.resolve(),started=Date.now(),lastProgress=0,progressPending=Promise.resolve();
   const ended=new Promise(resolve=>{
     child.once('error',error=>resolve({status:null,error}));
     child.once('exit',(status,signal)=>resolve({status,signal}));
@@ -31,13 +31,17 @@ export async function runSupervised(executable,args,options,stdoutPath,stderrPat
     try {
       if(control.cancelled()) {stop('user_cancelled');return;}
       if(elapsed>=control.timeoutMs) {stop('task_timeout');return;}
-      if(!warning&&elapsed>=control.warningMs) {
+      if(control.onProgress && elapsed-lastProgress >= (control.progressMs??30000)) {
+        lastProgress=elapsed;
+        progressPending=progressPending.then(()=>control.onProgress()).catch(()=>{});
+      }
+      if(!warning&&control.warningMs>0&&elapsed>=control.warningMs) {
         warning=true;busy=true;
         Promise.resolve().then(()=>control.onWarning()).catch(()=>{}).finally(()=>{busy=false;});
       }
     } catch {stop('supervisor_error');}
   },control.pollMs??500);
-  const result=await ended;clearInterval(timer);await killPending;
+  const result=await ended;clearInterval(timer);await killPending;await progressPending;
   return {...result,stopReason:reason};
 }
 

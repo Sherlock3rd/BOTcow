@@ -1,8 +1,8 @@
 {
-  "snapshot_date": "2026-11-25",
+  "snapshot_date": "2026-12-08",
   "scope": "public source and sanitized deployment templates",
   "runtime_included": false,
-  "file_count": 152,
+  "file_count": 160,
   "files": [
     {
       "path": ".gitattributes",
@@ -36,8 +36,8 @@
     },
     {
       "path": "config/bridge.example.json",
-      "bytes": 1327,
-      "sha256": "dd668ccf196aa0147d741a406408466ca013e0e505326726678a74fd5c4179e9"
+      "bytes": 1485,
+      "sha256": "6fb93c85ded85ac85a3753b6529ef1b2ff93c9a3a3fe473efb82c599fbce33d0"
     },
     {
       "path": "config/cn-holidays-2026.json",
@@ -101,8 +101,8 @@
     },
     {
       "path": "docs/personas/whale-character.md",
-      "bytes": 28488,
-      "sha256": "ac5d5950cc0234a519e1271d7a43a4d372be9e6e799a4d4c054f5882d3a0e5ad"
+      "bytes": 28795,
+      "sha256": "7e536297e5b1f1aa48d53b486371b4bdfcf46ecf4224a0305de864da351ba49b"
     },
     {
       "path": "docs/personas/whale-source.md",
@@ -121,8 +121,8 @@
     },
     {
       "path": "docs/publication-validation.md",
-      "bytes": 1253,
-      "sha256": "d59896faba7ee8c9aeee9f3c7e4bd00013370fa572bbfc21ffe3b28992537cde"
+      "bytes": 1768,
+      "sha256": "9b2fef4fd5b5152e4b9b4099ae05cb613f94fdac5b5053fac544eec6955c32f4"
     },
     {
       "path": "knowledge/assistant-core.md",
@@ -231,8 +231,8 @@
     },
     {
       "path": "mistakes/quoted-demand-silent-before-classification.md",
-      "bytes": 1103,
-      "sha256": "1e4123179c6ecaeda0ccf060e78c9544fb7609a1eeada6bdee18db3a91db2c5c"
+      "bytes": 1732,
+      "sha256": "42d9be1fa3b26a4f8bbd8f4556572e7cf529e6acfc8c487e7a5d4a385dbd3b7f"
     },
     {
       "path": "mistakes/scheduled-meegle-auth-context.md",
@@ -251,8 +251,8 @@
     },
     {
       "path": "rules/rules.md",
-      "bytes": 2480,
-      "sha256": "0b49473f48e91ebe3678974f306a0d9a8736f1fb0b4a4cce0fa423ccd037e205"
+      "bytes": 3034,
+      "sha256": "2ad89277eb45d6c9c603016e25c6e3c9ec203ca77ea35abe15e31a9924d98bf0"
     },
     {
       "path": "scripts/assistant-profile.mjs",
@@ -291,8 +291,8 @@
     },
     {
       "path": "scripts/bridge-reaction.mjs",
-      "bytes": 3673,
-      "sha256": "ea42b40e285da9390c9b0f7153c04c2e323513c7ffd06c27719fb70ef54aba73"
+      "bytes": 4473,
+      "sha256": "76104ff8d7b225fbdd516de8f285fd9d907b3c6cb62efceec0c042009b3953d2"
     },
     {
       "path": "scripts/build-overdue-alert-card.mjs",
@@ -311,8 +311,8 @@
     },
     {
       "path": "scripts/chat-model.mjs",
-      "bytes": 15697,
-      "sha256": "968a64cb6c68e019534900539c0be2f7e8a2352847ded21979673a0ebf4c00d8"
+      "bytes": 16746,
+      "sha256": "a6ab2c1d9ee9c15bb26b093c2f6e89744537f6bd911c124d5cd56681ddaee219"
     },
     {
       "path": "scripts/chat-stickers.mjs",
@@ -331,8 +331,8 @@
     },
     {
       "path": "scripts/check-chat-routing.mjs",
-      "bytes": 5386,
-      "sha256": "34db291c8bb09c8743f67e885bf9dfb6bcc0ceafa0325a5da485bfe3d9395e33"
+      "bytes": 5823,
+      "sha256": "21761efcc0cd734dfe98809a5d21b1e02544577c0503e9f6c2d599f52832ef11"
     },
     {
       "path": "scripts/check-daily-alert.mjs",
@@ -366,23 +366,23 @@
     },
     {
       "path": "scripts/codex-event-wakeup.mjs",
-      "bytes": 34138,
-      "sha256": "3b95ed0370a01c3e18c3a285c6134fec8861fc0da28bd4189daff4eab9f123d6"
+      "bytes": 35704,
+      "sha256": "bef21cbee02a6fe27ce4b4fa0250085b493a7b4280a2762a5447d002e0b4073d"
     },
     {
       "path": "scripts/codex-event-wakeup.test.mjs",
-      "bytes": 6160,
-      "sha256": "d85a0b784b2546d62e335a5055a7bb8a86773597c4464183ffc918ddbecfc7f3"
+      "bytes": 6281,
+      "sha256": "28bdab10239e51e60fa9240cf4d3305c3590d6d02b97f385c76385122f0930d5"
     },
     {
       "path": "scripts/context-builder.mjs",
-      "bytes": 7999,
-      "sha256": "c40fa6dda96bf5de20b5ccd453a3293e263c05d52cc4a01dec6b84ea797ef88d"
+      "bytes": 8098,
+      "sha256": "b193c8c770d879bcbf019279f17bf828d8398e78ac4c548c017e76d9772f493e"
     },
     {
       "path": "scripts/conversation-modes.test.mjs",
-      "bytes": 19731,
-      "sha256": "a4c5c42dda6be66198ff9519db4c29f6fa6f5a8e29090c6defa04fd5958217eb"
+      "bytes": 24172,
+      "sha256": "0ecb091e30929688eb3ebda8c5d1289a46959a593f4a398925e30c0e1d03a26a"
     },
     {
       "path": "scripts/create-schedule-requirement.mjs",
@@ -391,23 +391,23 @@
     },
     {
       "path": "scripts/daily-alert-card.mjs",
-      "bytes": 9830,
-      "sha256": "d9c408aa94ac019f1c7b1af594906a8d92421bba0775b9afab9fb8763ecb5fdc"
+      "bytes": 9947,
+      "sha256": "0eee43d4cfbc46cc9d8dfbcdc40c3566a1d76022bb4625604c84cd4c789b74b1"
     },
     {
       "path": "scripts/daily-alert-delivery.mjs",
-      "bytes": 1923,
-      "sha256": "76d75618a88cc1215fc6d393a520d30fe9f974b75c9e080d9c15458818f20a93"
+      "bytes": 2676,
+      "sha256": "0c19a859cc25a7fb8d148dec776ddd216277dd39687b0e9d8d5e98dd8d9216be"
     },
     {
       "path": "scripts/daily-alert.test.mjs",
-      "bytes": 8250,
-      "sha256": "d8ec3dce6ad319d2598d7c9c4d7f9036f8b6004a94973549aeb9d0a2bf04c8a1"
+      "bytes": 9508,
+      "sha256": "3ec2538ee7a7567457a1ec9096b7b90a621b67f6be746a6979a9b3f95b5e24dc"
     },
     {
       "path": "scripts/dobe-bugs.mjs",
-      "bytes": 8360,
-      "sha256": "b3af323c84d2caecfd8a348b5d4ecd67f17a2157c2b00f779897268f34c857e6"
+      "bytes": 9362,
+      "sha256": "b87ce96fa7e68e49312bf8c03f49a7839b8fdb78d65bc6e1bca24edf6424d377"
     },
     {
       "path": "scripts/ensure-bridge-running.ps1",
@@ -456,13 +456,13 @@
     },
     {
       "path": "scripts/greeting-reply.mjs",
-      "bytes": 3353,
-      "sha256": "e568c05e5ae7524179959e41347bc8713f9ca02c9a545f9f721b54966a762442"
+      "bytes": 3898,
+      "sha256": "2e9569aea77b378108a2215ef69d29aa67e3ba0b9e818d26f6f9d7ea509e8011"
     },
     {
       "path": "scripts/greeting-reply.test.mjs",
-      "bytes": 3818,
-      "sha256": "f0c71b7edce9ff64625128d17273111d49785234947b40d34c107655f3ad1dd2"
+      "bytes": 5014,
+      "sha256": "a9acc61f25879c182188ef039722f9e67d7d64601363afbc185c16997df3c448"
     },
     {
       "path": "scripts/group-membership.mjs",
@@ -531,8 +531,8 @@
     },
     {
       "path": "scripts/memory-architecture.test.mjs",
-      "bytes": 14512,
-      "sha256": "ba831e3dc2abbae12c6b345e41fa597221dfafe7c91d6e3c3d0749e28481af8f"
+      "bytes": 14887,
+      "sha256": "26ae3221cd2dff774f5a108a218a05e99d84cf3485a67cc1f21de5fdfcf569d0"
     },
     {
       "path": "scripts/memory-command.mjs",
@@ -546,8 +546,8 @@
     },
     {
       "path": "scripts/memory-policy.mjs",
-      "bytes": 4699,
-      "sha256": "e86914d20e58288fdbbf555b7f2b103a635e40c0da548949d5740a82b73c20dc"
+      "bytes": 5026,
+      "sha256": "1b52e6f254f45a6eefc86c0d5fefdaf90b4fd79ce6560df0a7bbcca883b6a099"
     },
     {
       "path": "scripts/memory-store.mjs",
@@ -566,8 +566,8 @@
     },
     {
       "path": "scripts/personal-tasks.test.mjs",
-      "bytes": 5777,
-      "sha256": "de1afde9bf4ac09d84b713948fdd0b1f42b6bca525d9f9460271d74f9af610e5"
+      "bytes": 5811,
+      "sha256": "39c6d3ca8068456fff5dddf0aafd305e915e1f6bbf04dc86382d19d0519988a7"
     },
     {
       "path": "scripts/profile-refresh.test.mjs",
@@ -616,13 +616,13 @@
     },
     {
       "path": "scripts/scoped-reply.mjs",
-      "bytes": 6314,
-      "sha256": "b3da142520776dbbf39d280df5bb264a56de17df7f737681622aebd9259832d7"
+      "bytes": 7798,
+      "sha256": "12943809c4f1bca077badea8a951eaa13b82cef235cf24dced7cf528472a39fb"
     },
     {
       "path": "scripts/send-overdue-alert-card.mjs",
-      "bytes": 4855,
-      "sha256": "ba6a66828f9ed5bb5f28327110c4349f1db77d5349ea44329768ddb6d1a08251"
+      "bytes": 4592,
+      "sha256": "ce074e08bffb9a08a515ee5d8609a009c638a0cad57cad483e0cd4e158c741cc"
     },
     {
       "path": "scripts/start-bridge.ps1",
@@ -651,8 +651,8 @@
     },
     {
       "path": "scripts/worker-output.mjs",
-      "bytes": 3935,
-      "sha256": "f518513c53b59f489a22876a4baa0e891c31cd319475fe725404c311c5355040"
+      "bytes": 4237,
+      "sha256": "4967d01abc95e636db1056f767f6edd0505af0774dc19ee5d6603e1ab60ead2f"
     },
     {
       "path": "scripts/worker-output.test.mjs",
@@ -696,13 +696,13 @@
     },
     {
       "path": "session/session.md",
-      "bytes": 307,
-      "sha256": "b66c94ba5500496c48f1b8cc0fa3ccf8835e2a20dc6b66fbcc5d37dc2d47ebdf"
+      "bytes": 770,
+      "sha256": "18e3da52400d0c1c4f3b6fa86663947429a621c080789421948a9b39e0e59464"
     },
     {
       "path": "spec/assistant-operating-workflows-spec.md",
-      "bytes": 20872,
-      "sha256": "6ae10eca212fda0751c1016391fd95f18d3125b699d02d3d13f89945d950be09"
+      "bytes": 25391,
+      "sha256": "b87b9c448ed4e0d52943cfc18d2fdd9533c51f0a07571b6421a43efd1647a9d4"
     },
     {
       "path": "spec/feishu-cli-deployment-and-doc-ops-spec.md",
@@ -726,8 +726,8 @@
     },
     {
       "path": "spec/repository-publication-spec.md",
-      "bytes": 2399,
-      "sha256": "3e197d386b05459eb05aa1571417cd064c88e4d8f0ba27b1ba72c8a2b7de9fe1"
+      "bytes": 3176,
+      "sha256": "9b457bc580d10576bc50667e53e9c6d54507f1eb44dbf8e6509ebf04fa1ac056"
     },
     {
       "path": "spec/rules-bootstrap-spec.md",
@@ -741,8 +741,8 @@
     },
     {
       "path": "scripts/task-notice.mjs",
-      "bytes": 1961,
-      "sha256": "c24839ab13b8cc5c909b20fd48cd2c01347e473e02dded31ee5d4b826f9c0199"
+      "bytes": 2613,
+      "sha256": "957b23854d8b2ca8aa6b511d234474e1c4e9704a52bce358883424ceb8160d92"
     },
     {
       "path": "scripts/handle-task-control.mjs",
@@ -751,18 +751,58 @@
     },
     {
       "path": "scripts/task-control.test.mjs",
-      "bytes": 3817,
-      "sha256": "b1ba06431384a36bdfe0fdad4f86d167bad43a8f42f81e83405c31b8db3cd67f"
+      "bytes": 4381,
+      "sha256": "67081060a1c14c6df96584971e6feafa428ccf39dbfbcc78d05fffba546615c6"
     },
     {
       "path": "spec/task-timeout-and-stop-spec.md",
-      "bytes": 2111,
-      "sha256": "3a95e1ff771439c69b077ee8c18522718e164b83e02119b0c9c9c597c81dfa9f"
+      "bytes": 2588,
+      "sha256": "e8e1be7ef6ae1e31102a4ad464a036f30bf44a9ad76a152d7551bd8b76d46ad9"
     },
     {
       "path": "mistakes/task-timeout-silent-retry.md",
-      "bytes": 644,
-      "sha256": "125c9b1e6b883d1b95c56ed1ff4552559fcc0ad03c651bfcc6f17f0c5c1bd174"
+      "bytes": 2620,
+      "sha256": "43c92563bbc5fa7e02d53c72d1ea05ef241e47464daf3ad0378b70b35658b4e9"
+    },
+    {
+      "path": "scripts/independent-chat.test.mjs",
+      "bytes": 549,
+      "sha256": "6f8edaa94d728d7a4814021a091c4bed7f758aae2d08eff11286bc0bd5c0ccfa"
+    },
+    {
+      "path": "scripts/task-progress-cli.mjs",
+      "bytes": 980,
+      "sha256": "8c0f1f023d6e501fdaf9e8739e49931e45bc4b8cfaee779a15c7d26f0b4bebcd"
+    },
+    {
+      "path": "scripts/task-progress.mjs",
+      "bytes": 7907,
+      "sha256": "e74cae44ae45e47328977947506f0477232fa6667d6e57ab87c7812d34b33726"
+    },
+    {
+      "path": "scripts/task-progress.test.mjs",
+      "bytes": 4347,
+      "sha256": "2c392507d0ece67e217e7eacd3715926c8551ccabbbd02623cd03c27074d1aaf"
+    },
+    {
+      "path": "mistakes/daily-bug-alert-included-resolved-and-not-bug.md",
+      "bytes": 946,
+      "sha256": "1faa0e92cb13f0cae98a84e173f48a2a6d96d8ff7ebd09cd9bd16ec2c8ec0d69"
+    },
+    {
+      "path": "mistakes/lookup-response-overexplained.md",
+      "bytes": 565,
+      "sha256": "d62c778f1e76e1ebda78b7fe158f87a39ed90b023e42cede905e2470212d4741"
+    },
+    {
+      "path": "mistakes/private-message-event-not-received.md",
+      "bytes": 905,
+      "sha256": "f64b7b734967416856a2d9c38b22262ba1e0bc9217f57cc0ce438260ded6cf18"
+    },
+    {
+      "path": "mistakes/workflow-change-misrouted-as-memory.md",
+      "bytes": 981,
+      "sha256": "36ddaccc8892fca27158688372286c9b5c9a883192c060aa1e3b8b93674fd1a6"
     }
   ]
 }

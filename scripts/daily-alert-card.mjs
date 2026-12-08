@@ -42,7 +42,8 @@ function taskTable(rows) {
 }
 export function buildDailyCards(overdue, bugs, now = new Date(), maxBytes = 28000, tasks = null) {
   if (overdue.ok !== true || overdue.count !== overdue.items?.length) throw new Error("Incomplete overdue query");
-  const complete = bugs?.ok === true && bugs.complete === true && bugs.scope === "related_to_current_user" && Number.isInteger(bugs.count)
+  const complete = bugs?.ok === true && bugs.complete === true && bugs.scope === "related_to_current_user"
+    && bugs.filter === "unresolved_actual_bugs" && Number.isInteger(bugs.count)
     && Array.isArray(bugs.items) && bugs.count === bugs.items.length;
   const count = complete ? bugs.count : null;
   const tasksComplete = tasks?.ok === true && tasks.complete === true && tasks.scope === "assigned_to_me_incomplete"
@@ -64,7 +65,7 @@ export function buildDailyCards(overdue, bugs, now = new Date(), maxBytes = 2800
     `**${n+1}. [${escapeMarkdown(i.priority || "未定")}] ${escapeMarkdown(i.task)}**\n状态：${escapeMarkdown(i.status)}　负责人：${escapeMarkdown(i.owners?.join("、") || "未填写")}\n下次 check：${escapeMarkdown(i.next_check_date?.slice(0,10) || "未填写")}　**超时 ${i.overdue_days ?? "未知"} 天**`).join("\n\n")
     : "今天没有超时需求，继续保持自己的工作节奏。";
   const bugSummary = complete
-    ? `**与你有关的 Dobe 未关闭 Bug：${count} 条**\n${count ? Object.entries(bugs.status_counts).map(([s,n]) => `${escapeMarkdown(s)} ${n}`).join(" · ") : "当前没有与你有关的未关闭 Bug。"}\n口径：飞书项目全部参与人包含你，且状态不等于“已关闭”。${count ? "表格每页 10 条，可翻页查看全部。" : ""}\n[打开缺陷管理](${bugs.source_url})`
+    ? `**与你有关的 Dobe 未关闭 Bug：${count} 条**\n${count ? Object.entries(bugs.status_counts).map(([s,n]) => `${escapeMarkdown(s)} ${n}`).join(" · ") : "当前没有与你有关的未关闭 Bug。"}\n口径：飞书项目全部参与人包含你，并排除“已关闭”“已解决”“不是BUG”状态。${count ? "表格每页 10 条，可翻页查看全部。" : ""}\n[打开缺陷管理](${bugs.source_url})`
     : `**Dobe 未关闭 Bug：未能读取**\n本次数据不完整，请检查飞书项目连接或授权；不代表没有 Bug。\n[打开缺陷管理](https://project.feishu.cn/dobe/issue/homepage)`;
   const first = baseCard([
     md(`**早上好，今天要看的事放这了。**\n${date} · 一起看看今天的工作安排。`),
@@ -126,6 +127,7 @@ export function buildDailyCards(overdue, bugs, now = new Date(), maxBytes = 2800
     if (bytes(c) > maxBytes) throw new Error("Card exceeds capacity");
   });
   return { ok: true, count: overdue.count, bug_count: count, bugs_complete: complete, bug_scope: "related_to_current_user",
+    bug_filter: "unresolved_actual_bugs",
     task_count: taskCount, tasks_complete: tasksComplete, tasks_scope: tasks?.scope ?? null,
     task_error: tasksComplete ? null : (tasks?.error || "incomplete"),
     bug_error: complete ? null : (bugs.error || "incomplete"), date, cards, card: cards[0], source_url: overdue.source_url };

@@ -17,7 +17,7 @@ test("the single worker dispatches only its admitted event and supplies rules an
   for (const dir of ["scripts", "runtime", "config", "rules", "docs", "knowledge"]) mkdirSync(join(root, dir));
   for (const name of ["codex-event-wakeup", "bridge-queue", "bridge-eligibility", "worker-output", "greeting-reply",
     "chat-model", "chat-context", "chat-weather", "read-query", "assistant-profile", "bridge-mode", "bridge-reaction",
-    "memory-policy", "memory-store", "context-builder", "memory-management", "task-session-registry", "chat-stickers", "request-risk", "task-control", "task-notice"]) {
+    "memory-policy", "memory-store", "context-builder", "memory-management", "task-session-registry", "chat-stickers", "request-risk", "task-control", "task-notice", "task-progress", "task-progress-cli"]) {
     copyFileSync(join(scripts, name + ".mjs"), join(root, "scripts", name + ".mjs"));
   }
   const write = (file, value) => writeFileSync(join(root, file), value);
@@ -29,7 +29,7 @@ test("the single worker dispatches only its admitted event and supplies rules an
   write("config/bridge.json", JSON.stringify({
     profile: "botCow", allowed_sender_ids: ["owner"], allowed_chat_types: ["group", "p2p"],
     allowed_message_types: ["text", "post", "image"], allowed_group_chat_ids: ["group"], bot_open_id: "bot",
-    event_wakeup: { enabled: true, thread_id: "test-thread", model: "fixture-model", reasoning_effort: "high" },
+    event_wakeup: { enabled: true, thread_id: "test-thread", model: "fixture-model", reasoning_effort: "high", service_tier: "priority" },
     reaction_types: { processing: "OnIt", done: "DONE" },
   }));
   const group = {
@@ -87,6 +87,7 @@ test("the single worker dispatches only its admitted event and supplies rules an
   }
   for (const { args } of runs) {
     assert.ok(args.includes('model_reasoning_effort="high"'));
+    assert.ok(args.includes('service_tier="priority"'));
     assert.equal(args[args.indexOf("--model") + 1], "fixture-model");
   }
   assert.ok(!runs[0].args.includes("--image"));

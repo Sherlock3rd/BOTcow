@@ -2,20 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { collectOpenBugs } from "./dobe-bugs.mjs";
 import { buildDailyCards, shanghaiDate } from "./daily-alert-card.mjs";
-import { deliverDailyCards } from "./daily-alert-delivery.mjs";
+import { deliverDailyCards, validateDailyDeliveryPlan } from "./daily-alert-delivery.mjs";
 
-const config = {simple_name:"dobe",type_key:"issue",excluded_status_key:"CLOSED",excluded_status_name:"已关闭",url:"https://project.feishu.cn/dobe/issue/homepage",scope:"related_to_current_user",expected_user_email:"me@example.com"};
+const config = {simple_name:"dobe",type_key:"issue",excluded_statuses:[
+  {key:"CLOSED",name:"已关闭"},{key:"RESOLVED",name:"已解决"},{key:"24fej0oxy",name:"不是BUG"},
+],filter:"unresolved_actual_bugs",url:"https://project.feishu.cn/dobe/issue/homepage",scope:"related_to_current_user",expected_user_email:"me@example.com"};
 const me = {email:"me@example.com"};
 const keys = ["work_item_id","name","work_item_status","priority","current_status_operator","updated_at"];
-const meta = {list:keys.map(key=>({field_key:key,field_name:key,option:key === "work_item_status" ? [{option_id:"CLOSED",option_name:"已关闭"}] : []})),pagination:{has_more:false}};
+const meta = {list:keys.map(key=>({field_key:key,field_name:key,option:key === "work_item_status" ? config.excluded_statuses.map(value=>({option_id:value.key,option_name:value.name})) : []})),pagination:{has_more:false}};
 const item = id => ({id:String(id), title:`缺陷 ${id} ` + "测试标题".repeat(6),status:"新建",status_key:"OPEN",priority:"P1",owners:["验证人员"],url:`https://project.feishu.cn/dobe/issue/detail/${id}`});
 function row(id, status="OPEN") {
-  const values = [["long_value",id],["string_value",`缺陷 ${id}`],["key_label_value_list",[{key:status,label:status === "CLOSED" ? "已关闭":"新建"}]],["key_label_value_list",[{label:"P1"}]],["user_value_list",[{name_cn:"小王",email:"private@example.com",user_key:"private"}]],["string_value","2026-11-12"]];
+  const labels = {CLOSED:"已关闭",RESOLVED:"已解决","24fej0oxy":"不是BUG",OPEN:"新建"};
+  const values = [["long_value",id],["string_value",`缺陷 ${id}`],["key_label_value_list",[{key:status,label:labels[status] || status}]],["key_label_value_list",[{label:"P1"}]],["user_value_list",[{name_cn:"小王",email:"private@example.com",user_key:"private"}]],["string_value","2026-11-12"]];
   return {moql_field_list:keys.map((key,i)=>({key,value_type:values[i][0],value:{[values[i][0]]:values[i][1]}}))};
 }
 const page = (ids,count) => ({list:[{count,group_infos:[{group_id:"1"}]}],data:{"1":ids.map(id=>row(id))}});
 const overdue = {ok:true,count:0,items:[],source_url:"https://example.com/schedule"};
-const bugs = count => ({ok:true,complete:true,scope:"related_to_current_user",count,items:Array.from({length:count},(_,i)=>item(i+1)),status_counts:{新建:count},source_url:config.url});
+const bugs = count => ({ok:true,complete:true,scope:"related_to_current_user",filter:"unresolved_actual_bugs",count,items:Array.from({length:count},(_,i)=>item(i+1)),status_counts:{新建:count},source_url:config.url});
 
 test("fetches beyond 50 rows, checks remaining totals and strips user identifiers", () => {
   const calls=[];
@@ -25,12 +28,12 @@ test("fetches beyond 50 rows, checks remaining totals and strips user identifier
   assert.match(calls[3].at(-1),/> 50/); assert.match(calls[4].at(-1),/> 100/);
   assert.doesNotMatch(JSON.stringify(result),/private@example|user_key/);
 });
-test("fails closed on schema drift, repeated pages, count changes and closed rows", () => {
+test("fails closed on schema drift, repeated pages, count changes and excluded-status rows", () => {
   for (const pages of [
     [{...meta,pagination:{has_more:true}}],
     [meta,page([1],2),page([1],1)],
     [meta,page([1],2),page([2],2)],
-    [meta,{list:[{count:1,group_infos:[{group_id:"1"}]}],data:{"1":[row(1,"CLOSED")]}}],
+    ...["CLOSED","RESOLVED","24fej0oxy"].map(status => [meta,{list:[{count:1,group_infos:[{group_id:"1"}]}],data:{"1":[row(1,status)]}}]),
   ]) assert.throws(()=>collectOpenBugs(config,args=>args[0] === "user" ? me : pages.shift()));
 });
 test("complete zero results are distinct from a failed read", () => {
@@ -83,7 +86,10 @@ test("every page is restricted to me, wrong login and old broad snapshots are re
   const seen=[];
   const pages=[me,meta,page([1],2),page([2],1)];
   collectOpenBugs(config,args=>{seen.push(args);return pages.shift();});
-  for(const args of seen.filter(a=>a[1]==="query")) assert.match(args.at(-1),/AND array_contains\(all_participate_persons\(\), current_login_user\(\)\)/);
+  for(const args of seen.filter(a=>a[1]==="query")) {
+    assert.match(args.at(-1),/AND array_contains\(all_participate_persons\(\), current_login_user\(\)\)/);
+    for (const name of ["已关闭","已解决","不是BUG"]) assert.match(args.at(-1),new RegExp(`!= '${name}'`));
+  }
   assert.throws(()=>collectOpenBugs(config,()=>({email:"someone-else@example.com"})),/identity_mismatch/);
   const broad=bugs(2);delete broad.scope;
   const rendered=buildDailyCards(overdue,broad);
@@ -104,6 +110,17 @@ test("Meegle transient errors retry, stderr auth errors stop, diagnostics never 
   const auth=makeMeegleQuery(config,'.',{sleep:()=>{},run:()=>{attempts++;return{status:1,stdout:'',stderr:JSON.stringify({error:{code:401,message:'Not logged in; token expired. access_token=secret'}})};}});
   assert.throws(()=>auth(['user','me']),e=>e.code==='authorization_required'&&e.diagnostic.stage==='user me'&&e.diagnostic.json_stream==='stderr');
   assert.equal(attempts,1);
+});
+
+test("obsolete filter configuration and incomplete filter markers fail closed", () => {
+  const obsolete={...config,excluded_statuses:[{key:"CLOSED",name:"已关闭"}]};
+  assert.throws(()=>collectOpenBugs(obsolete,()=>me),/configuration_invalid/);
+  const unmarked=bugs(1);delete unmarked.filter;
+  assert.equal(buildDailyCards(overdue,unmarked).bugs_complete,false);
+  const pending={key:"day",chat_id:"chat",bug_scope:"related_to_current_user",cards:[{}],receipts:[],tasks_scope:"assigned_to_me_incomplete"};
+  assert.throws(()=>validateDailyDeliveryPlan(pending,{chatId:"chat",key:"day",requirePersonalTasks:true}),/obsolete bug filter/);
+  pending.receipts=[{verified:true}];
+  assert.doesNotThrow(()=>validateDailyDeliveryPlan(pending,{chatId:"chat",key:"day",requirePersonalTasks:true}));
 });
 test("Meegle retries are bounded and business errors are not retried", async () => {
   const {makeMeegleQuery}=await import('./dobe-bugs.mjs');

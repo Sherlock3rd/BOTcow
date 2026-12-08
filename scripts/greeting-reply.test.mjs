@@ -73,3 +73,25 @@ test("an authorization notice and a later successful answer have separate receip
   assert.deepEqual(marked, ["reply2"]);
   assert.equal(new Set(keys).size, 2);
 });
+
+test("direct chat freezes delivery across readback retries and rejects wrong identity", t => {
+  const dir = mkdtempSync(join(tmpdir(), "botcow-direct-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  let sends=0, marks=0, correct=false;
+  const im=(cmd,args)=>{
+    if(cmd==="+messages-send") { sends++; assert.ok(args.includes("--chat-id")); return {message_id:"direct",chat_id:"dm"}; }
+    assert.equal(cmd,"+messages-mget");
+    return {messages:[{message_id:"direct",chat_id:correct?"dm":"other",sender:{open_bot_id:"bot"},content:"hello"}]};
+  };
+  assert.throws(()=>deliverGreeting(event,config,dir,im,()=>marks++,"hello",null,undefined,"direct"),/readback/);
+  correct=true;
+  deliverGreeting(event,config,dir,im,()=>marks++,"hello",null,undefined,"reply");
+  assert.equal(sends,1);assert.equal(marks,1);
+});
+
+test("only unthreaded private chat selects direct delivery", async () => {
+  const {chatDelivery}=await import("./greeting-reply.mjs");
+  assert.equal(chatDelivery(event),"direct");
+  for(const change of [{chat_type:"group"},{reply_to:"parent"},{root_id:"root"},{thread_id:"thread"}])
+    assert.equal(chatDelivery({...event,...change}),"reply");
+});

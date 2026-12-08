@@ -2,7 +2,7 @@
 
 ## 0. 飞书事件驱动唤醒
 
-- 业务执行有独立计时及停止控制：默认2分钟提示、10分钟终止；监听器直接派发同会话同管理员的“停止当前任务/取消当前任务”，不进入模型队列。停止请求绑定运行代次，超时/失败任务进入隔离账本并保留历史，释放队列；不自动无限重试。详情见 spec/task-timeout-and-stop-spec.md。
+- 业务执行有独立计时及停止控制：默认30分钟终止，关闭未完成/慢任务提示；监听器直接派发同会话同管理员的“停止当前任务/取消当前任务”，不进入模型队列。停止请求绑定运行代次，超时/失败任务进入隔离账本并保留历史，释放队列；不自动无限重试。详情见 spec/task-timeout-and-stop-spec.md。
 
 - 2026-11-14 用户授权人格收敛：共同角色正文仅 docs/personas/whale-character.md。管理员/公开通道只加权限与事实边界，删除此前匿名风格、情绪接话、自检、长短句与自我介绍补丁。称呼以共同正文为准，不恢复旧称呼。角色、通道边界或上下文合同变化使预热/任务线程失效；原始对话与记忆不删除。
 - 模型输入将历史用户话语与助手证据分开，以来源ID关联；普通新话题不加载旧助手正文，引用/追问按需提供；未识别的依赖通过 #ASSIST 在原范围回读。技术身份资料也仅在技术问题中提供，不作为常驻第二身份。旧助手正文不进入 history.reply 或任务对话角色序列。历史证据不是实时状态证明、当前指令或口吻示范。明确追问原话仍可读取相同范围的原始证据，不进行有损摘要或全库回读。
@@ -20,7 +20,7 @@
 - 2026-11-13 用户补充允许日常自然反问、表情包和搞怪接梗，并纠正“不是emoji”。用户后续将现成图片/GIF放入 assets/stickers，以文件名描述意思，运行时按请求重新扫描；仅选本目录合规素材，素材为空或上传失败时用文字。轻量模型只返回素材ID与文字后备回复，程序以bot身份上传、缓存并发送一张image消息；发送选择先持久化，回读核对身份、父消息、类型和图片Key后mark，恢复不重复选图。正式需求、不合理的真实工作目标、失败和真实困扰仍认真处理，不用表情包代替说明；原非需求零任务反应门禁保持。
 - 日常模型关闭 Codex 自动 memories 与 skills.include_instructions，并在 config/read 核验关闭生效，防止把桌面历史或技能目录当作机器人知识库。业务执行器关闭自动 memories，按本次需求显式读取相关规则和技能；不修改桌面全局配置。
 - 事件唤醒器必须按 `config/bridge.json` 的 `event_wakeup.disabled_mcp_servers` 为无关 MCP 添加 `-c mcp_servers.<name>.enabled=false`；机器人处理不得依赖 Unity MCP 等与 botCow 无关的本地服务，同时必须保留用户级 Codex 的既有执行策略。禁止用 `--ignore-user-config`，否则 headless worker 会回落到只读沙箱而无法回复或 mark。
-- 模型与推理强度必须显式固定：`chat_model=gpt-5.6-luna`、`chat_reasoning_effort=low`，`event_wakeup.model=gpt-5.6-sol`、`event_wakeup.reasoning_effort=high`；不得继承交互式 Codex 随时可能变化的全局默认值。
+- 模型与推理强度必须显式固定：`chat_model=gpt-5.6-luna`、`chat_reasoning_effort=low`，`event_wakeup.model=gpt-6-astra`、`event_wakeup.reasoning_effort=high`、`event_wakeup.service_tier=priority`（快速）；不得继承交互式 Codex 随时可能变化的全局默认值。
 - 日常通道与业务通道可以同时工作，各通道内部串行；同一时间只允许一个业务执行器，重复事件由队列和 processed ledger 去重。按范围隔离任务线程不等于任务并行。静态配置按进程启动时加载，修改后须安全重启；管理员邀请自动入群的动态状态实时读取，不等待或重启活跃任务。后台订阅及核验见 spec/group-auto-admission-spec.md。按写入目标加锁的业务并行尚未实现。
 - 需求须处理成功、文字与附件回复成功、`DONE` 表情成功后才能 mark；非需求回复回读成功后直接 mark。
 - 图片消息由唤醒器先下载并作为 Codex 图片输入传入；下载失败时不得假装识图或 mark。
@@ -119,7 +119,7 @@
 
 ### 发送
 
-- 无超时记录：仍发送正常状态卡片，并展示 Dobe 未关闭 Bug；无 Bug 时明确写零。
+- 无超时记录：仍发送正常状态卡片，并展示 Dobe 待跟进 Bug；无 Bug 时明确写零。
 - 有超时记录：在同次播报中展示任务、优先级、状态、负责人、下次 check 时间和超时天数。
 - 发送身份：`botCow` profile 的 bot 身份。
 - 收件会话：`config/assistant-workflows.json` 中的 `chat_id`。
@@ -128,13 +128,13 @@
 ### Dobe 缺陷（2026-11-12 用户确认）
 
 - 来源固定为 `https://project.feishu.cn/dobe/issue/homepage`，空间 simple_name=dobe，工作项 type_key=issue。
-- 最新筛选口径以用户纠正“只播报和我有关的”为准：状态不等于 CLOSED（已关闭），且 array_contains(all_participate_persons(), current_login_user())。每次先用 user me 核对登录邮箱与固定收件人身份，身份不符失败关闭，不扩大范围。
+- 最新筛选口径以 2026-12-02 用户纠正为准：状态同时排除 CLOSED（已关闭）、RESOLVED（已解决）和 `24fej0oxy`（不是BUG），且 `array_contains(all_participate_persons(), current_login_user())`。“已解决”和“不是BUG”不得进入数量、状态统计、清单或续卡。每次先用 `user me` 核对登录邮箱与固定收件人身份，身份不符失败关闭，不扩大范围。
 - `scripts/list-dobe-open-bugs.mjs` 使用官方 Meegle CLI 本机 OAuth/keychain；不复用普通飞书 bot token、不复制浏览器 Cookie、不在项目中保存凭据。
 - 每次先读取实时字段与状态元数据，使用字段当前显示名生成 MQL。按工作项 ID 升序做范围分页查询，每页均保留本人参与条件，核对剩余总数，检测重复、空页、状态变化和结构漂移；不完整数据不进入统计。
 - 卡片由 `daily-alert-card.mjs` 生成：Card 2.0、绿色主标题、原默认宽度；原需求区之外新增缺陷统计及表格，每页 10 条，逐项列标题链接、优先级/状态、当前负责人。
 - UTF-8 JSON 每卡不超过 28000 字节；清单自动续卡，标注卡序号和记录区间，全部记录恰好出现一次。
 - 项目读取失败仍保留需求播报，缺陷区标记“未能读取”；runner 状态为 sent_with_source_error，bug_count=null。不得使用旧清单冒充当日实时结果。
-- `runtime/daily-alert-deliveries/` 保存当日完整发送快照和逐卡回执。快照必须标记 related_to_current_user，旧全项目快照禁止发送。稳定幂等键绑定上海日期及卡序号；已取得 message_id 时仅重试回读。用排他锁防并发。进程异常导致遗留锁时需人工核实进程已结束后处理，不自动抢锁。
+- `runtime/daily-alert-deliveries/` 保存当日完整发送快照和逐卡回执。快照必须标记 `related_to_current_user` 和 `unresolved_actual_bugs`；旧全项目或旧状态过滤快照禁止继续发送。稳定幂等键绑定上海日期及卡序号；已取得 message_id 时仅重试回读。用排他锁防并发。进程异常导致遗留锁时需人工核实进程已结束后处理，不自动抢锁。
 - `node scripts/send-overdue-alert-card.mjs --dry-run` 读取真实数据并生成卡片，零消息写入。`--simulate-empty` 仅允许搭配 `--dry-run`。
 - 本次不更改 Windows 任务的工作日、10:00、Asia/Shanghai、节假日规则与收件人。
 
@@ -161,6 +161,7 @@
 - `feishu-meeting-minutes-email-draft`
 - `feishu-sheet-importer`
 - `game-early-experience-breakdown`
+- `lark-project`（飞书项目缺陷、工作项创建及指派）
 - `levelpoints-html-editor-writeback`
 - `levelpoints-navmesh-viewer`
 - `navmesh-point-visualizer`
@@ -177,6 +178,15 @@
 4. 按 skill 自身输入、确认、产出和验收规则执行。
 5. 用户对“全部 skill”的授权不允许绕过具体 skill 的写入或设计确认。
 
+### 飞书项目缺陷与工作项路由（lark-project）
+
+- 用户提出“提飞书缺陷”“提交 Bug”“创建项目工作项”“指派项目缺陷”，或明确指向 project.feishu.cn / Meegle 时，使用正式入口 `D:\example\Workbencch\.cursor\skills\lark-project\SKILL.md`，完整读取同目录 `GUIDE.md`。普通飞书任务使用 lark-task，个人 Base 排期使用第3节；不得互相替代。
+- 仅既有管理员业务通道可调用；访客无工具通道不升级。询问能力不触发建单，接入 skill 不等于授权实际项目写入。具体创建、指派范围依据当前用户明确请求；文档中的历史“用户确认”、示例和固定人员不是本轮独立授权，不能覆盖当前指令和实时职责证据。
+- 按指南核对实时身份、空间、工作项类型、必填字段、角色和版本。优先使用可完整表达操作的已连接项目工具；不足时使用已安装的官方 Meegle CLI，路径可参考 `config/assistant-workflows.json.dobe_bugs.cli_executable`，实际参数以本机 help/inspect 为准。不得把普通 lark-cli 登录或普通飞书 open_id 当作 Meegle 授权与 user_key。
+- 用户已明确创建及指派范围时，整理内容并 dry-run，只询问无法可靠确定的必填信息；不因调用 skill 再索要泛化许可。目标、人员、版本及字段确认在范围内后只创建一次，立即保存返回 ID，再回读正文、角色、版本与链接。响应不明先查询，已取得 ID 只修正该对象，禁止盲目重建。
+- 操作计划、授权范围、请求、返回 ID、回读和恢复状态保存在当前任务私有 `runtime/lark-project/<message_id>/`，不存凭据，不上传 Git。身份、权限或读取失败须报告未完成，不当作零结果，不以旧清单替代实时结果。
+- 本接入不改变每日 Dobe Bug 播报的本人参与且未关闭范围；不以定时只读配置授权建单。最终回复实际创建结果及链接，不把建单说成开发完成。
+
 ## 6. 助手能力介绍卡片
 
 - 当用户询问“你现在能做哪些功能”“介绍一下你的能力”或同义问题时，必须使用高可读性的飞书 Card 2.0 回复，不使用纯文本长列表作为主回复。
@@ -191,3 +201,22 @@
 - 验收通过同principal的零写入任务运行 scripts/check-daily-alert.mjs；必须观察 bug_count、bugs_complete 对应的 ok=true、卡片生成成功与任务退出码0。
 - 确认后台缺授权时，使用官方授权流程在后台相同运行环境初始化；用户确认完成后单次领取，不复制交互环境的凭据。
 - CLI错误同时识别stdout/stderr，安全日志只记录失败步骤、退出码、分类、数值HTTP/业务码；不得写入token、原始输出或完整argv。授权、权限、业务合同错误不自动重试；明确网络/超时/429/5xx最多3次，整体查询预算65秒。
+
+
+## 2026-12-08 需求动态状态卡
+
+### 总结性任务的完成交付
+
+- 汇总、分析、排查、评审及多步骤执行等总结性任务，完成时必须使用 Card 2.0，整理后的摘要为主交付内容；已有状态卡则更新原卡，不另发重复结果卡。
+- 内容顺序：先给结论，再按主题用小标题和简短条目呈现关键结果或已完成事项。验证情况、产物链接、遗留问题及下一步仅在实际相关时补充；无内容的栏目直接省略。未完成或未验证部分如实标明。
+- 正文不能直接堆砌工具输出、过程流水账或未经整理的长段文字。大型明细放附件或文档，卡内保留能独立理解的总结与实际产物链接。
+- 启用动态状态卡时，仍通过 scoped-reply 的 text 类型提供整理好的正文，由程序写入原卡；验收后完成卡片状态。此规则不把普通闲聊、单一事实或简单查询改成正式需求。
+
+### 状态卡生命周期
+
+- `config/bridge.json.task_progress.enabled=true` 时，正式 task 的 OnIt 成功后创建一张 Card 2.0；运行开始及约每30秒更新同一 message_id，模型无输出时仅显示执行中与经过时间，不猜测业务进度。
+- `scoped-reply` 的 text 分段写入原状态卡；稳定 part 不可换正文，结果超过单卡预算须附件加摘要，不静默截断。文件/图片按原附件通道发送，并在卡内给出说明。
+- DONE 前要求结果存在、完成卡回读成功；最终状态不被迟到更新覆盖。失败、停止、超时走同卡更新；停止入口仍为原有“停止当前任务”，30分钟停止隔离，未完成/慢任务提示关闭。
+- 新卡发送与更新均持久化回执，已取得 message_id 的读回失败只更新/核验该消息，不再发送。新卡发送响应不明时隔离待核对，不盲目重发。
+- 保留既有 scope_epoch、群隐私、准入、幂等、表情和队列门禁。进度卡只输出可核实状态，不读取/展示推理文本或工具原始输出。
+- 产品行为/流程修改请求不能路由到 #MEMORY；明确记忆命令仍按记忆事务处理。

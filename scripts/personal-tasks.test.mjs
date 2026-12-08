@@ -9,7 +9,7 @@ const item = (guid, extra = {}) => ({ guid, summary: `任务 ${guid}`, completed
 const page = (items, has_more = false, page_token = "") => ({ ok: true, identity: "user", data: { items, has_more, page_token } });
 const result = items => ({ ok: true, complete: true, scope: config.scope, count: items.length, items });
 const overdue = { ok: true, count: 0, items: [], source_url: "https://example.com" };
-const bugs = { ok: true, complete: true, scope: "related_to_current_user", count: 0, items: [], status_counts: {}, source_url: "https://project.feishu.cn/dobe/issue/homepage" };
+const bugs = { ok: true, complete: true, scope: "related_to_current_user", filter: "unresolved_actual_bugs", count: 0, items: [], status_counts: {}, source_url: "https://project.feishu.cn/dobe/issue/homepage" };
 test("fetches every task page as the verified user, filters completions and sorts deadlines", () => {
   const calls = [], pages = [auth, page([item("a"), item("b", { due: { timestamp: "1800000000000" } })], true, "next"),
     page([item("c", { completed_at: "1" }), item("d", { assignee_related: [{id:"owner",completed_at:"1"}] }), item("e", { due: { timestamp: "1700000000000" } })])];

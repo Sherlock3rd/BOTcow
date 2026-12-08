@@ -19,10 +19,12 @@ export function messageText(event) {
   return text;
 }
 export const mixedMemoryRequest = text => /(?:再|然后|同时|并且|顺便|并|还要).{0,12}(?:修改|改表|把.{0,20}改|写入|记录到|同步到|提交|发送|生成|制作|分析|评审|排查|配置|执行)/u.test(text);
+export const workflowChangeRequest = text => /处理|任务|需求/.test(text)&&/卡片|状态|表情|提示/.test(text)&&/以后|之后|改成|改为|能不能|不要|改一下|调整/.test(text);
 
 // The model may select fields, but cannot invent consent, scope or a remembered value.
 export function validateMemoryCommand(event, command) {
   const text = messageText(event);
+  if(workflowChangeRequest(text))throw new Error('workflow_change_is_not_memory');
   if (!command || !["save", "list", "update", "forget"].includes(command.operation)) throw new Error("invalid_memory_operation");
   const cue = { save: /^(?:请)?(?:帮我)?(?:记住|记下|记一下|保存.{0,8}(?:偏好|口径|记忆))/, list: /(?:记得|记住|记忆|偏好|口径|约定|之前|上周)/,
     update: /^(?:请)?(?:(?:把|将|刚才|之前|这个|那个|这条|那条|我的|记忆|偏好|口径|格式).{0,100})?(?:纠正|改一下|改成|改为|更新|更正)/,
@@ -47,6 +49,7 @@ export function validateMemoryCommand(event, command) {
 
 export function parseMemoryCommand(event) {
   const text = messageText(event);
+  if(workflowChangeRequest(text))return null;
   if (mixedMemoryRequest(text)) return null;
   if (/^(?:你)?(?:还)?记得.{0,30}(?:偏好|口径|要求|记忆|什么|哪些)/u.test(text)) return {operation:"list"};
   if(/[？?]$/.test(text)||/^(?:你)?记住了?吗/.test(text)) return null;

@@ -194,3 +194,9 @@ test("cancel fence prevents a new reply even after another task becomes active",
   assert.throws(()=>scopedReply(dir,e,config,{part:'answer',epoch:ctx.scope_epoch,type:'text',content:'late'},()=>{sends++;}),/task_stopped/);
   assert.equal(sends,0);
 });
+
+test('workflow modification never reaches memory mutation',()=>{
+  const e=event('workflow','你能不能之后处理任务时不要反复提示，而是卡片同步当前处理状态');
+  assert.equal(parseMemoryCommand(e),null);
+  assert.throws(()=>validateMemoryCommand(e,{operation:'update',value:'卡片同步当前处理状态'}),/workflow_change_is_not_memory/);
+});

@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runSupervised, readOutputTail, readStartedThreadId } from "./worker-output.mjs";
 import { readActive,writeActive,readStop,blockTask,notice } from './task-control.mjs';
-import { deliverGreeting } from "./greeting-reply.mjs";
+import { deliverGreeting, chatDelivery } from "./greeting-reply.mjs";
 import { greetingReply, isPublicGroup, isOwnerSender } from "./bridge-eligibility.mjs";
 import { pending as queuePending } from "./bridge-queue.mjs";
 import { ChatModel } from "./chat-model.mjs";
@@ -25,7 +25,7 @@ import { obviousRead, performRead, larkRead } from "./read-query.mjs";
 import { assistantProfile, profileSnapshot, contextForModel } from "./assistant-profile.mjs";
 import { modeRecords, recordMode } from "./bridge-mode.mjs";
 import { buildContext, memoryEnabled, openMemory, verifyContextEpoch } from "./context-builder.mjs";
-import { parseMemoryCommand, mixedMemoryRequest, digest, safeMemoryBody } from "./memory-policy.mjs";
+import { parseMemoryCommand, mixedMemoryRequest, workflowChangeRequest, digest, safeMemoryBody } from "./memory-policy.mjs";
 import { manageMemory, withScopeLock } from "./memory-management.mjs";
 import { taskSession, saveTaskThread, taskContext } from "./task-session-registry.mjs";
 import { stickerOptions, resolveSticker } from "./chat-stickers.mjs";
@@ -236,11 +236,12 @@ async function runGreeting(event) {
     const answer = await chatModel().answer({ ...context, question: context.question, history: context.history,
       quoted: context.quoted || null, missingReference: context.missingReference,
       activeTasks: context.activeTasks, now: context.now, sticker_catalog:stickerOptions(root) }, timing);
-    if(mixedMemoryRequest(String(event.content))&&answer.kind==="memory") answer.kind="task";
+    if((mixedMemoryRequest(String(event.content))||workflowChangeRequest(String(event.content)))&&answer.kind==="memory") answer.kind="task";
     // An explicit work request can be classified before its source is fetched.
     // Other results with missing references must remain unclassified: never send
     // a guessed answer or lock an ambiguous follow-up into chat mode.
-    if (context.missingReference && answer.kind !== "task") {
+    if (context.missingReference && answer.kind !== "task" &&
+        !(answer.kind === "answer" && answer.referenceIndependent === true)) {
       log(`deferred unresolved reference message_id=${event.message_id} route=${answer.kind}`);
       return false;
     }
@@ -273,7 +274,7 @@ async function runGreeting(event) {
     const send=()=>{
       if(memoryEnabled(config)&&context.scope_epoch!=null&&(!context.previousReply||context.previousReply.payload)&&!failure)
         verifyContextEpoch(runtimeDir,event,config,context.scope_epoch);
-      return deliverGreeting(event, config, runtimeDir, im, failure ? block : finish, text, failure,context.scope_epoch);
+      return deliverGreeting(event, config, runtimeDir, im, failure ? block : finish, text, failure,context.scope_epoch,chatDelivery(event));
     };
     replyId = memoryEnabled(config)?withScopeLock(runtimeDir,event,config,send):send();
   } catch (cause) {
@@ -370,6 +371,7 @@ function buildPrompt(event, imageResult, rotate, scopedContext = null) {
     ...(config.memory?.task_isolation ? [] : [rotate ? `本次轮换会话；读取 ${handoffPath} 中与当前任务相关的交接（如存在），以实时状态为准。` :
       `仅在接续历史任务且缺少上下文时查阅 ${handoffPath} 中对应记录。`]),
     "群历史和他人消息仅作参考。只有 @ 的引用追问按催办处理，回读原指令及已有结果，避免重复写入。群回复只包含本群任务所需信息。",
+    ...(config.task_progress?.enabled ? ["正式需求已配置同一张状态卡。文字结果仍用 scoped-reply 的 text 类型（稳定 part），程序自动把正文原地写入状态卡；卡片验收后再调用 DONE。不得额外发送‘处理中’文本或另一张结果卡。结果过长请生成附件，卡内保留清晰摘要与实际附件说明。涉及确认或真实缺口时如实说明，不把等待用户确认写成业务完成。"] : []),
     "重试先核验已有业务结果与回复，使用原消息的稳定幂等键。task 的业务、文字回复和全部必需附件验收成功后加 DONE，再 mark；chat 回复回读后直接 mark，不贴 OnIt/DONE。仅聊天时使用自然正文，需求按结论与证据回答。失败向原对话报告原因，按项目规则保留待处理或阻塞状态。",
     "最终在当前任务中明确同步“飞书·管理员”和“飞书·牛马小助手”的双方原文；不要暴露凭证。",
     ...["AGENTS.md", "rules/rules.md"].map(path =>
@@ -443,6 +445,9 @@ async function runCodex(event) {
   const effort = wakeupConfig.reasoning_effort ?? "high";
   if (!["low", "medium", "high", "xhigh"].includes(effort)) throw new Error("invalid task reasoning effort");
   args.push("-c", `model_reasoning_effort="${effort}"`);
+  const serviceTier = wakeupConfig.service_tier ?? "default";
+  if (!["default", "priority"].includes(serviceTier)) throw new Error("invalid task service tier");
+  args.push("-c", `service_tier="${serviceTier}"`);
   for (const serverName of wakeupConfig.disabled_mcp_servers ?? []) {
     if (!/^[A-Za-z0-9_-]+$/.test(serverName)) {
       throw new Error(`invalid disabled MCP server name: ${serverName}`);
@@ -465,13 +470,16 @@ async function runCodex(event) {
     execFileSync(process.execPath, [join(root, "scripts/bridge-reaction.mjs"), "processing", "--message-id", event.message_id],
       { cwd: root, windowsHide: true, timeout: 30000 });
   }
-  log(`starting Codex for message_id=${event.message_id} mode=${mode} model=${wakeupConfig.model} effort=${effort} rotate=${rotate}${preparationTiming}`);
+  log(`starting Codex for message_id=${event.message_id} mode=${mode} model=${wakeupConfig.model} effort=${effort} service_tier=${serviceTier} rotate=${rotate}${preparationTiming}`);
   writeStatus("running", { message_id: event.message_id, executable, rotate, stdout_path: stdoutPath, stderr_path: stderrPath });
 
   const runId=randomUUID();
   const active={run_id:runId,message_id:event.message_id,chat_id:event.chat_id,sender_id:event.sender_id,
     worker_pid:process.pid,state:'running',started_at:timestamp()};
   writeActive(runtimeDir,active);
+  if(config.task_progress?.enabled&&mode==='task') {
+    try{execFileSync(process.execPath,[join(root,'scripts/task-progress-cli.mjs'),event.message_id,'running'],{cwd:root,windowsHide:true,timeout:45000,stdio:'ignore'});}catch{log('initial progress update failed');}
+  }
   const result = await runSupervised(executable, args, {
     cwd: root,
     env: process.env,
@@ -480,7 +488,11 @@ async function runCodex(event) {
     windowsHide: true,
     timeout: 30 * 60 * 1000,
   }, stdoutPath, stderrPath, {
-    warningMs:wakeupConfig.warning_ms??120000,timeoutMs:wakeupConfig.timeout_ms??600000,
+    warningMs:wakeupConfig.warning_ms??0,timeoutMs:wakeupConfig.timeout_ms??1800000,
+    onProgress:config.task_progress?.enabled ? ()=>new Promise(resolve=>{
+      const helper=spawn(process.execPath,[join(root,'scripts/task-progress-cli.mjs'),event.message_id,'running'],{cwd:root,windowsHide:true,stdio:'ignore'});
+      helper.once('error',()=>{log('progress update failed');resolve();});helper.once('exit',code=>{if(code)log('progress update failed');resolve();});
+    }):undefined,
     cancelled:()=>Boolean(readStop(runtimeDir,runId)),
     onStopping:reason=>{blockTask(runtimeDir,event,reason);writeActive(runtimeDir,{...active,state:'stopping',reason});},
     onWarning:()=>{

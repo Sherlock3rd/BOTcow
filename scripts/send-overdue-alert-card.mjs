@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { shanghaiDate } from "./daily-alert-card.mjs";
-import { deliverDailyCards } from "./daily-alert-delivery.mjs";
+import { deliverDailyCards, validateDailyDeliveryPlan } from "./daily-alert-delivery.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const workflows = JSON.parse(readFileSync(join(root, "config", "assistant-workflows.json"), "utf8"));
 const dryRun = process.argv.includes("--dry-run");
@@ -56,16 +56,15 @@ try {
       } else {
         const built = build();
         plan = { key, date: built.date, chat_id: workflows.overdue_alert.chat_id, reply_message_id: replyMessageId,
-          cards: built.cards, bug_count: built.bug_count, bug_scope: built.bug_scope, bugs_complete: built.bugs_complete, bug_error: built.bug_error,
+          cards: built.cards, bug_count: built.bug_count, bug_scope: built.bug_scope, bug_filter: built.bug_filter,
+          bugs_complete: built.bugs_complete, bug_error: built.bug_error,
           task_count: built.task_count, tasks_scope: built.tasks_scope, tasks_complete: built.tasks_complete, task_error: built.task_error, receipts: [] };
         save(plan);
       }
     }
     if (plan) {
-      if (plan.chat_id !== workflows.overdue_alert.chat_id || plan.key !== key || plan.bug_scope !== "related_to_current_user") throw new Error("Delivery target or scope changed");
-      const alreadyComplete = plan.receipts.length === plan.cards.length && plan.receipts.every(r => r?.verified);
-      if (workflows.personal_tasks?.enabled && plan.tasks_scope !== "assigned_to_me_incomplete" && !alreadyComplete)
-        throw new Error("Pending delivery snapshot lacks personal task scope");
+      validateDailyDeliveryPlan(plan, { chatId: workflows.overdue_alert.chat_id, key,
+        requirePersonalTasks: workflows.personal_tasks?.enabled === true });
       console.log(JSON.stringify(deliverDailyCards(plan, im, save)));
     }
   }

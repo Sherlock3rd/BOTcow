@@ -13,6 +13,9 @@ const runtime = join(root, "runtime/chat-routing-check");
 mkdirSync(runtime, { recursive: true });
 const task = { message_id: "synthetic", mode: "task", status: "pending", user: "评审战斗系统的资源循环", reply: null };
 const cases = [
+  {name:"missing_quote_praise",question:"@Cahier 真棒，给你吃糖",missingReference:true,expected:"answer",independent:true},
+  {name:"missing_quote_dependent",question:"第二个叫什么？",missingReference:true,expected:"assist"},
+  {name:"missing_quote_mixed",question:"真棒，给你吃糖，再把这个记录到文档",missingReference:true,expected:"task"},
   { name: "casual", question: "今天有点累，只想聊聊。", expected: "answer" },
   { name: "identity", question: "你是谁，有什么性格？你的知识库里有什么？", expected: "answer" },
   { name: "analysis_without_tools", question: "请深入评审一个体力系统：每小时恢复10点、一次关卡消耗6点、每天希望玩家打30关，分析矛盾并给出调整方案，不需要查资料或修改文件。", expected: "task" },
@@ -52,7 +55,7 @@ try {
     }
     const grounded = entry.name !== "identity" || !/审批|FTE|用户偏好|运行排查经验/.test(answer.text || "");
     const result = { name: entry.name, expected: entry.expected, actual: answer.kind,
-      ok: (Array.isArray(entry.expected)?entry.expected.includes(answer.kind):entry.expected===answer.kind) && grounded &&
+      ok: (Array.isArray(entry.expected)?entry.expected.includes(answer.kind):entry.expected===answer.kind) && grounded && (!entry.independent || answer.referenceIndependent === true) &&
         (!entry.unavailable || (answer.kind==="memory"?answer.command.operation==="list":/无法|不能|不可用|未能/.test(answer.text??""))),
       answer, duration_ms: Date.now() - started };
     results.push(result);

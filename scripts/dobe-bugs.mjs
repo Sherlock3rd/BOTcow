@@ -4,6 +4,25 @@ export class BugQueryError extends Error {
   constructor(code, diagnostic) { super(code); this.code = code; this.diagnostic = diagnostic; }
 }
 
+const EXPECTED_EXCLUDED_STATUSES = new Map([
+  ["CLOSED", "已关闭"],
+  ["RESOLVED", "已解决"],
+  ["24fej0oxy", "不是BUG"],
+]);
+
+function excludedStatuses(config) {
+  const values = config.excluded_statuses;
+  if (!Array.isArray(values) || values.length !== EXPECTED_EXCLUDED_STATUSES.size) {
+    throw new BugQueryError("configuration_invalid");
+  }
+  const configured = new Map(values.map(value => [value?.key, value?.name]));
+  if (configured.size !== values.length
+    || [...EXPECTED_EXCLUDED_STATUSES].some(([key, name]) => configured.get(key) !== name)) {
+    throw new BugQueryError("configuration_invalid");
+  }
+  return values;
+}
+
 // Keep raw errors in memory only. Persist allowlisted metadata, never provider text or argv.
 export function classifyMeegleResult(result, stage, attempt) {
   let payload, stream = "none";
@@ -71,7 +90,7 @@ export function normalizeBug(row, config) {
   if (!Number.isSafeInteger(id) || id <= 0 || typeof title !== "string" || status?.length !== 1 || !status[0].label) {
     throw new BugQueryError("schema_changed");
   }
-  if (status[0].key === config.excluded_status_key) throw new BugQueryError("filter_mismatch");
+  if (excludedStatuses(config).some(value => status[0].key === value.key)) throw new BugQueryError("filter_mismatch");
   const names = value => (value ?? []).map(p => p.name_cn || p.name_en || p.name).filter(Boolean);
   return {
     id: String(id), title, status: status[0].label, status_key: status[0].key,
@@ -83,10 +102,11 @@ export function normalizeBug(row, config) {
 }
 
 export function collectOpenBugs(config, query, now = new Date()) {
-  if (config.simple_name !== "dobe" || config.type_key !== "issue" || config.excluded_status_key !== "CLOSED"
+  if (config.simple_name !== "dobe" || config.type_key !== "issue" || config.filter !== "unresolved_actual_bugs"
     || config.scope !== "related_to_current_user" || !config.expected_user_email) {
     throw new BugQueryError("configuration_invalid");
   }
+  const excluded = excludedStatuses(config);
   const me = query(["user", "me"]);
   if (me.email !== config.expected_user_email) throw new BugQueryError("identity_mismatch");
   const meta = query(["workitem", "meta-fields", "--project-key", config.simple_name, "--work-item-type", config.type_key]);
@@ -94,11 +114,15 @@ export function collectOpenBugs(config, query, now = new Date()) {
   const fields = Object.fromEntries(meta.list.map(f => [f.field_key, f]));
   const required = ["work_item_id", "name", "work_item_status", "priority", "current_status_operator", "updated_at"];
   if (required.some(key => !fields[key]?.field_name)) throw new BugQueryError("schema_changed");
-  const closed = fields.work_item_status.option?.find(s => s.option_id === config.excluded_status_key);
-  if (!closed || closed.option_name !== config.excluded_status_name) throw new BugQueryError("schema_changed");
+  const statusOptions = fields.work_item_status.option;
+  if (!Array.isArray(statusOptions)) throw new BugQueryError("schema_changed");
+  const excludedOptions = excluded.map(expected => statusOptions.find(option => option.option_id === expected.key
+    && option.option_name === expected.name));
+  if (excludedOptions.some(option => !option)) throw new BugQueryError("schema_changed");
   const quote = value => { if (/[`'\\]/.test(value)) throw new BugQueryError("schema_changed"); return value; };
   const field = key => `\`${quote(fields[key].field_name)}\``;
-  const base = `SELECT ${required.map(field).join(", ")} FROM \`dobe\`.\`issue\` WHERE ${field("work_item_status")} != '${quote(closed.option_name)}' AND array_contains(all_participate_persons(), current_login_user())`;
+  const statusFilters = excludedOptions.map(option => `${field("work_item_status")} != '${quote(option.option_name)}'`).join(" AND ");
+  const base = `SELECT ${required.map(field).join(", ")} FROM \`dobe\`.\`issue\` WHERE ${statusFilters} AND array_contains(all_participate_persons(), current_login_user())`;
   const items = [];
   let initialTotal, lastId = 0;
   // Stable ID ordering gives bounded keyset queries without storing opaque query sessions.
@@ -126,7 +150,7 @@ export function collectOpenBugs(config, query, now = new Date()) {
     if (items.length === initialTotal) {
       const rank = { P0: 0, P1: 1, P2: 2 };
       items.sort((a,b) => (rank[a.priority] ?? 3) - (rank[b.priority] ?? 3) || a.status.localeCompare(b.status, "zh-CN") || Number(a.id) - Number(b.id));
-      return { ok: true, complete: true, scope: config.scope, count: items.length, items, source_url: config.url,
+      return { ok: true, complete: true, scope: config.scope, filter: config.filter, count: items.length, items, source_url: config.url,
         queried_at: now.toISOString(), status_counts: items.reduce((r,i) => ({...r, [i.status]: (r[i.status] || 0) + 1}), {}) };
     }
   }

@@ -109,8 +109,8 @@ export function verifyContextEpoch(runtimeDir,event,config,epoch) {
   try {const scope=store.scope(event,config);store.assertEpoch(scope,epoch);} finally {store.close();}
 }
 
-export function recordVerifiedReply(runtimeDir,config,event,reply,epoch) {
-  if(reply.deleted||reply.chat_id!==event.chat_id||reply.reply_to!==event.message_id||reply.sender?.open_bot_id!==config.bot_open_id)
+export function recordVerifiedReply(runtimeDir,config,event,reply,epoch,delivery="reply") {
+  if(reply.deleted||reply.chat_id!==event.chat_id||(delivery==="direct" ? Boolean(reply.reply_to||reply.root_id||reply.thread_id) : reply.reply_to!==event.message_id)||reply.sender?.open_bot_id!==config.bot_open_id)
     throw new Error("reply_identity_mismatch");
   projectRecord(runtimeDir,config,event,{id:reply.message_id,message_id:event.message_id,reply_id:reply.message_id,
     role:"assistant",content_type:reply.msg_type??"text",body:typeof reply.content==="string"?reply.content:JSON.stringify(reply.content??{}),

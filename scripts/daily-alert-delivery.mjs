@@ -1,3 +1,17 @@
+export function validateDailyDeliveryPlan(plan, { chatId, key, requirePersonalTasks = false }) {
+  if (plan.chat_id !== chatId || plan.key !== key || plan.bug_scope !== "related_to_current_user") {
+    throw new Error("Delivery target or scope changed");
+  }
+  const alreadyComplete = plan.receipts.length === plan.cards.length && plan.receipts.every(receipt => receipt?.verified);
+  if (plan.bug_filter !== "unresolved_actual_bugs" && !alreadyComplete) {
+    throw new Error("Pending delivery snapshot uses an obsolete bug filter");
+  }
+  if (requirePersonalTasks && plan.tasks_scope !== "assigned_to_me_incomplete" && !alreadyComplete) {
+    throw new Error("Pending delivery snapshot lacks personal task scope");
+  }
+  return { alreadyComplete };
+}
+
 export function deliverDailyCards(plan, callIm, save) {
   for (let index = 0; index < plan.cards.length; index++) {
     let receipt = plan.receipts[index];

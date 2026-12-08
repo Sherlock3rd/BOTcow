@@ -5,6 +5,8 @@ import { fileURLToPath,pathToFileURL } from "node:url";
 import { memoryScope,digest } from "./memory-policy.mjs";
 import { withScopeLock } from "./memory-management.mjs";
 import { verifyContextEpoch,recordVerifiedReply,projectRecord } from "./context-builder.mjs";
+import {progressEnabled,updateProgress,readProgress} from './task-progress.mjs';
+import {modeRecords} from './bridge-mode.mjs';
 import {readActive,readStop,taskWasStopped} from './task-control.mjs';
 
 // Read current local targets at send time; never put these identifiers in errors.
@@ -32,6 +34,21 @@ export function scopedReply(runtime,event,config,spec,im) {
   mkdirSync(dir,{recursive:true});
   return withScopeLock(runtime,event,config,()=>{
     let receipt=existsSync(path)?JSON.parse(readFileSync(path,"utf8")):null;
+    if(progressEnabled(config)&&spec.type==="text"&&modeRecords(runtime).get(event.message_id)?.mode==="task") {
+      const active=readActive(runtime);
+      if(taskWasStopped(runtime,event.message_id)||(active?.message_id===event.message_id&&readStop(runtime,active.run_id)))throw Error('task_stopped_before_reply');
+      verifyContextEpoch(runtime,event,config,spec.epoch);
+      const result=updateProgress(runtime,event,config,{stage:"verifying",part:spec.part,text:spec.content},im);
+      if(result.terminal) {
+        if(!receipt?.reply_id)throw Error('progress_already_terminal');
+        return {ok:true,reply_id:receipt.reply_id,verification:"reply_verified"};
+      }
+      receipt={message_id:event.message_id,payload_hash:digest(JSON.stringify(spec)),reply_id:result.reply_id,state:"reply_verified",reply:result.reply,epoch:spec.epoch,progress_card:true};
+      writeFileSync(path,JSON.stringify(receipt));
+      try{recordVerifiedReply(runtime,config,event,{...result.reply,msg_type:"text",content:Object.values(readProgress(runtime,event.message_id).parts).join('\n\n')},spec.epoch);}catch{}
+      return {ok:true,reply_id:result.reply_id,verification:"reply_verified"};
+    }
+
     if(receipt?.payload_hash!==undefined&&receipt.payload_hash!==digest(JSON.stringify(spec))) throw new Error("reply_part_payload_changed");
     if(!receipt?.reply_id) {
       const active=readActive(runtime);
@@ -74,7 +91,8 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url) {
     const event=readFileSync(join(runtime,"inbox.ndjson"),"utf8").split(/\r?\n/).filter(Boolean).map(JSON.parse).find(e=>e.message_id===id);
     const cli=process.env.LARK_CLI_EXE??join(process.env.APPDATA,"npm/node_modules/@larksuite/cli/bin/lark-cli.exe");
     const im=(cmd,args)=>{
-      const result=JSON.parse(execFileSync(cli,["im",cmd,...args,"--profile",config.profile,"--as","bot","--format","json"],
+      const argv=cmd==="patch-card"?["api","PATCH",`/open-apis/im/v1/messages/${args[0]}`,"--data",JSON.stringify({content:JSON.stringify(args[1])})]:["im",cmd,...args];
+      const result=JSON.parse(execFileSync(cli,[...argv,"--profile",config.profile,"--as","bot","--format","json"],
         {cwd:root,windowsHide:true,timeout:30000,encoding:"utf8",env:{...process.env,LARKSUITE_CLI_NO_UPDATE_NOTIFIER:"1",LARKSUITE_CLI_NO_SKILLS_NOTIFIER:"1"}}));
       if(result.ok!==true) throw new Error("im_failed");return result.data;
     };

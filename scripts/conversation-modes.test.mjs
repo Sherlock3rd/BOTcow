@@ -15,7 +15,7 @@ function fixture(t,beforeCleanup=async()=>{}) {
   for (const dir of ["scripts", "runtime", "config", "rules", "docs", "knowledge"]) mkdirSync(join(root, dir));
   for (const name of ["codex-event-wakeup", "bridge-queue", "bridge-eligibility", "worker-output", "greeting-reply",
     "chat-context", "chat-weather", "read-query", "assistant-profile", "bridge-mode", "bridge-reaction", "lark-event-listener", "group-membership",
-    "memory-policy", "memory-store", "context-builder", "memory-management", "task-session-registry", "chat-stickers", "request-risk", "task-control", "task-notice", "handle-task-control"])
+    "memory-policy", "memory-store", "context-builder", "memory-management", "task-session-registry", "chat-stickers", "request-risk", "task-control", "task-notice", "task-progress", "task-progress-cli", "scoped-reply", "handle-task-control"])
     copyFileSync(join(scripts, name + ".mjs"), join(root, "scripts", name + ".mjs"));
   const write = (name, value) => writeFileSync(join(root, name), value);
   const config = { profile: "test", chat_model: "fixture-chat", chat_reasoning_effort: "low",
@@ -33,6 +33,7 @@ function fixture(t,beforeCleanup=async()=>{}) {
       constructor(exe,cwd,model,effort) { this.model=model; this.effort=effort; this.standby=Promise.resolve(); }
       async answer(data) {
         appendFileSync('runtime/model-inputs.ndjson',JSON.stringify({ ...data, model:this.model, effort:this.effort })+'\\n');
+        if (data.question.includes('真棒，给你吃糖')) return {kind:'answer',text:'糖收下啦',referenceIndependent:true};
         if (data.question === '分类失败') throw new Error('fixture unavailable');
         if (data.question.includes('评审') || (data.question === '继续' && data.activeTasks.length)) return {kind:'task'};
         if (data.question === '工具问答') return {kind:'assist'};
@@ -49,9 +50,9 @@ function fixture(t,beforeCleanup=async()=>{}) {
     const rows=p=>fs.existsSync(p)?fs.readFileSync(p,'utf8').trim().split('\\n').filter(Boolean).map(JSON.parse):[];
     const log=r=>fs.appendFileSync('runtime/api.ndjson',JSON.stringify(r)+'\\n');
     let data;
-    if(args[0]==='+messages-reply') {
-      const event=rows('runtime/inbox.ndjson').find(x=>x.message_id===val('--message-id'));
-      data={message_id:'reply_'+event.message_id,chat_id:event.chat_id,reply_to:event.message_id,
+    if(args[0]==='+messages-reply'||args[0]==='+messages-send') {
+      const event=rows('runtime/inbox.ndjson').find(x=>x.message_id===(args[0]==='+messages-send'?val('--idempotency-key').replace(/^greet-/, ''):val('--message-id')));
+      data={message_id:'reply_'+event.message_id,chat_id:event.chat_id,reply_to:args[0]==='+messages-send'?undefined:event.message_id,
         content:args.includes('--content')?JSON.parse(val('--content')):val('--text'),msg_type:args.includes('--msg-type')?val('--msg-type'):'text',sender:{open_bot_id:'bot'}};
       fs.appendFileSync('runtime/mock-replies.ndjson',JSON.stringify(data)+'\\n');
       log({kind:'reply',message_id:event.message_id});
@@ -258,4 +259,62 @@ test("listener handles stop while model is silent and does not route control int
   assert.ok(f.rows('mock-replies.ndjson').some(r=>r.reply_to==='om_stop'&&r.content.includes('收到停止请求')));
   assert.ok(!f.rows('model-inputs.ndjson').some(r=>r.question==='停止当前任务'));
   assert.equal(JSON.parse(f.run('scripts/bridge-queue.mjs','pending')).pending.length,0);
+});
+
+
+test("independent group chat with missing quote stays on chat path", t => {
+  const f=fixture(t);
+  f.write("runtime/inbox.ndjson",JSON.stringify(event("praise","真棒，给你吃糖",{
+    chat_type:"group",chat_id:"group",mentions:[{id:"bot"}],reply_to:"missing",root_id:"missing-root"})));
+  f.run("scripts/codex-event-wakeup.mjs","--greetings");
+  assert.equal(f.rows("model-inputs.ndjson")[0].missingReference,true);
+  assert.deepEqual(f.rows("message-modes.ndjson").map(r=>r.mode),["chat"]);
+  assert.equal(f.rows("processed.ndjson").length,1);
+  assert.equal(f.rows("api.ndjson").filter(r=>r.kind==="reaction").length,0);
+  assert.equal(f.rows("mock-replies.ndjson")[0].content,"糖收下啦");
+  f.run("scripts/codex-event-wakeup.mjs");
+  assert.equal(f.rows("worker-inputs.ndjson").length,0);
+});
+
+test('workflow change is a task even when the lightweight model returns memory', t=>{
+  const f=fixture(t);
+  const source=readFileSync(join(f.root,'scripts/chat-model.mjs'),'utf8').replace("if (data.question === '分类失败')", "if(data.question.includes('卡片同步当前处理状态')) return {kind:'memory',command:{operation:'update',value:'卡片同步当前处理状态'}};\n        if (data.question === '分类失败')");
+  f.write('scripts/chat-model.mjs',source);
+  const question='你能不能之后在处理过程中的时候，不要再反复提示还在处理中，而是收到消息，回复表情，进入处理状态后，发送卡片，卡片同步当前处理状态，处理完成同步卡片到当前会话汇报结果';
+  f.write('runtime/inbox.ndjson',JSON.stringify(event('workflow',question)));
+  f.run('scripts/codex-event-wakeup.mjs','--greetings');
+  assert.equal(f.rows('message-modes.ndjson')[0].mode,'task');
+  assert.equal(f.rows('mock-replies.ndjson').length,0);
+  assert.equal(f.rows('api.ndjson')[0].emoji,'OnIt');
+});
+
+test('enabled progress completes through production reaction, scoped reply and queue gates',async t=>{
+  const f=fixture(t),e=event('progress','完成指定修改');
+  f.config.task_progress={enabled:true};f.config.memory={enabled:true,read_enabled:true,task_isolation:true};
+  f.write('config/bridge.json',JSON.stringify(f.config));f.write('runtime/inbox.ndjson',JSON.stringify(e));
+  const {buildContext}=await import('./context-builder.mjs');
+  const context=buildContext(join(f.root,'runtime'),e,f.config);
+  f.write('api',`
+    const fs=require('node:fs'),args=process.argv.slice(2),val=k=>args[args.indexOf(k)+1];
+    if(args[0]!=='PATCH')throw Error('expected PATCH');
+    const id=args[1].split('/').pop(),content=JSON.parse(JSON.parse(val('--data')).content);
+    const p='runtime/mock-replies.ndjson',rows=fs.readFileSync(p,'utf8').trim().split('\\n').map(JSON.parse);
+    const r=rows.find(r=>r.message_id===id);if(!r)throw Error('missing card');r.content=content;
+    fs.writeFileSync(p,rows.map(JSON.stringify).join('\\n')+'\\n');
+    fs.appendFileSync('runtime/api.ndjson',JSON.stringify({kind:'patch',message_id:id})+'\\n');
+    console.log(JSON.stringify({ok:true,data:{}}));
+  `);
+  f.run('scripts/bridge-mode.mjs','task','--message-id',e.message_id);
+  f.run('scripts/bridge-reaction.mjs','processing','--message-id',e.message_id);
+  assert.throws(()=>f.run('scripts/bridge-reaction.mjs','done','--message-id',e.message_id));
+  f.write('runtime/result.json',JSON.stringify({part:'result',epoch:context.scope_epoch,type:'text',content:'指定修改已完成并验证'}));
+  f.run('scripts/scoped-reply.mjs',e.message_id,'runtime/result.json');
+  f.run('scripts/bridge-reaction.mjs','done','--message-id',e.message_id);
+  f.run('scripts/bridge-queue.mjs','mark','--message-id',e.message_id,'--reply-id','reply_'+e.message_id);
+  const api=f.rows('api.ndjson');
+  assert.deepEqual(api.filter(r=>r.kind==='reaction').map(r=>r.emoji),['OnIt','DONE']);
+  assert.equal(api.filter(r=>r.kind==='reply').length,1);
+  assert.equal(api.filter(r=>r.kind==='patch').length,2);
+  assert.equal(f.rows('mock-replies.ndjson')[0].content.header.text_tag_list[0].text.content,'已完成');
+  assert.equal(f.rows('processed.ndjson').length,1);
 });

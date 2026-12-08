@@ -41,6 +41,15 @@ test('cancel does not depend on model output and no warning is needed',async()=>
   });
   assert.equal(result.stopReason,'user_cancelled');assert.equal(warnings,0);
 });
+
+test('disabled slow warning stays silent while progress and hard timeout still work',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'botcow-no-warning-'));let warnings=0,progress=0;
+  const result=await runSupervised(process.execPath,['-e','setInterval(()=>{},1000)'],{windowsHide:true},join(dir,'out'),join(dir,'err'),{
+    warningMs:0,timeoutMs:150,pollMs:10,progressMs:20,cancelled:()=>false,
+    onWarning:()=>warnings++,onProgress:()=>{progress++;}
+  });
+  assert.equal(warnings,0);assert.ok(progress>0);assert.equal(result.stopReason,'task_timeout');
+});
 test('notice readback retries never resend, and wrong chat is rejected',()=>{
   const dir=mkdtempSync(join(tmpdir(),'botcow-notice-'));let sends=0,valid=false;
   const im=cmd=>cmd==='+messages-reply'?(sends++,{message_id:'reply',chat_id:'dm'}):{messages:[{

@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {progressEnabled,updateProgress,progressIm} from "./task-progress.mjs";
 import { modeRecords } from "./bridge-mode.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,6 +63,14 @@ if (!/^om_[A-Za-z0-9]+$/.test(messageId)) {
 const mode = modeRecords(runtimeDir).get(messageId)?.mode ?? "unclassified";
 if (mode !== "task") output({ ok: true, skipped: true, message_id: messageId, mode, status });
 
+function syncProgress() {
+  if (!progressEnabled(config)) return;
+  const event=readFileSync(join(runtimeDir,"inbox.ndjson"),"utf8").split(/\r?\n/).filter(Boolean).map(JSON.parse).find(e=>e.message_id===messageId);
+  updateProgress(runtimeDir,event,config,{stage:status==="done"?"completed":"queued"},progressIm(root,config));
+}
+// Final card must verify before DONE; initial card follows the accepted reaction.
+if(status==="done") {try{syncProgress();}catch(error){output({ok:false,error:error.message},1);}}
+
 const existing = readLedger().find(
   (item) =>
     item.message_id === messageId &&
@@ -69,6 +78,7 @@ const existing = readLedger().find(
     item.ok === true,
 );
 if (existing) {
+  if(status==="processing") {try{syncProgress();}catch(error){output({ok:false,error:error.message},1);}}
   output({
     ok: true,
     deduplicated: true,
@@ -144,4 +154,5 @@ const record = {
   created_at: new Date().toISOString(),
 };
 appendFileSync(ledgerPath, `${JSON.stringify(record)}\n`, "utf8");
+if(status==="processing") {try{syncProgress();}catch(error){output({ok:false,error:error.message},1);}}
 output(record);

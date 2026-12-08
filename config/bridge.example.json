@@ -26,13 +26,16 @@
     "thread_id": null,
     "thread_started_at": null,
     "rotation_days": 30,
-    "model": "gpt-5.6-sol",
+    "model": "gpt-6-astra",
     "reasoning_effort": "high",
     "handoff_path": "session/codex-event-thread-handoff.md",
     "retry_delay_ms": 15000,
     "disabled_mcp_servers": [
       "unityMCP"
-    ]
+    ],
+    "service_tier": "priority",
+    "warning_ms": 0,
+    "timeout_ms": 1800000
   },
   "memory": {
     "enabled": true,
@@ -58,5 +61,9 @@
     "enabled": false,
     "app_id": "",
     "enabled_at": null
+  },
+  "task_progress": {
+    "enabled": true,
+    "updated_at": "2026-12-08"
   }
 }
